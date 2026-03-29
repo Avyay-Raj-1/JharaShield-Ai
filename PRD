@@ -1,0 +1,1672 @@
+================================================================================
+         JHARIASHIELD AI – SMART FIRE & ENVIRONMENTAL SAFETY SYSTEM
+                   PRODUCT REQUIREMENTS DOCUMENT (PRD)
+                          Version 1.0 | 2025
+================================================================================
+
+DOCUMENT CONTROL
+----------------
+Project Name   : JhariaShield AI
+Version        : 1.0
+Status         : Draft – Ready for Development
+Prepared By    : Product & Architecture Team
+Target Audience: Development Team, Judges, Stakeholders
+
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+
+  1.  Executive Summary
+  2.  Problem Statement
+  3.  Solution Overview
+  4.  System Architecture
+  5.  Feature Specifications
+  6.  Technical Design
+  7.  API Design
+  8.  Database Schema
+  9.  AI & Data Logic
+  10. Automation (n8n Workflows)
+  11. UI/UX Requirements
+  12. Deployment Plan
+  13. Testing Strategy
+  14. Competitive Differentiators
+  15. Future Scope
+  16. Appendix
+
+
+================================================================================
+SECTION 1: EXECUTIVE SUMMARY
+================================================================================
+
+JhariaShield AI is a real-time disaster intelligence and coordination platform
+designed for hazard-prone regions such as Jharia, Jharkhand — one of the oldest
+coal mining regions in India, home to over 100-year-old underground coal fires.
+
+The platform fuses satellite imagery, IoT sensor streams, and crowdsourced
+incident reports into a unified AI-powered risk engine. It delivers actionable
+intelligence to citizens, volunteers, and authorities — even in environments
+with poor network connectivity.
+
+KEY OUTCOMES:
+  - Real-time hazard classification: SAFE / WARNING / DANGER
+  - Automated multi-channel alerts (WhatsApp, Email)
+  - Offline-capable Progressive Web App (PWA)
+  - Role-based dashboards for citizens, volunteers, and admins
+  - AI chat assistant for location-aware safety queries
+
+PLATFORM TARGETS:
+  - 500,000+ residents in hazard-prone areas
+  - 1,000+ trained volunteers and NGO workers
+  - District-level emergency management authorities
+  - State disaster response forces (SDRF)
+
+
+================================================================================
+SECTION 2: PROBLEM STATEMENT
+================================================================================
+
+2.1 BACKGROUND
+--------------
+Jharia coalfield (Dhanbad, Jharkhand) has active underground coal fires burning
+since 1916. Thousands of families live directly above these fires, facing:
+
+  - Sudden ground subsidence and sinkholes
+  - Toxic gas leaks (CO, SO2, methane, H2S)
+  - Extreme surface heat and spontaneous combustion
+  - Poor air quality (AQI frequently 300+)
+  - Lack of advance warning systems
+
+Similar conditions affect other coal-belt regions across India, Eastern Europe,
+and parts of China and the United States.
+
+2.2 EXISTING GAPS
+-----------------
+  a) NO unified early-warning system exists at the community level.
+  b) Satellite data (NASA FIRMS, ISRO) is available but inaccessible to locals.
+  c) Authorities lack real-time field intelligence from affected areas.
+  d) Alert systems rely solely on manual observation — too slow for emergencies.
+  e) Poor internet connectivity limits digital tool adoption.
+  f) No mechanism to aggregate and verify crowdsourced reports.
+
+2.3 IMPACT OF INACTION
+-----------------------
+  - Lives lost due to delayed evacuation
+  - Property damage from unpredicted subsidence
+  - Long-term respiratory and neurological health impact
+  - Economic displacement of mining community families
+
+
+================================================================================
+SECTION 3: SOLUTION OVERVIEW
+================================================================================
+
+3.1 PRODUCT DESCRIPTION
+------------------------
+JhariaShield AI is a three-layer platform:
+
+  LAYER 1 — MONITORING: Ingests data from satellites, sensors, and users.
+  LAYER 2 — PREDICTION: AI engine scores risk per geographic zone.
+  LAYER 3 — RESPONSE:   Triggers alerts, suggests evacuation, logs events.
+
+3.2 KEY VALUE PROPOSITIONS
+---------------------------
+  [1] Multi-source fusion: Combines NASA satellite, environmental APIs, and
+      human reports — no single point of failure.
+  [2] AI-powered risk classification: Zones are dynamically classified into
+      SAFE / WARNING / DANGER with confidence scores.
+  [3] Offline-first design: PWA with service workers ensures functionality
+      even in 2G or no-connectivity environments.
+  [4] Automated alerts: Threshold-triggered WhatsApp and email notifications
+      require zero human intervention.
+  [5] Citizen empowerment: Simple mobile-first UI with icon-based navigation
+      supports low-literacy users.
+
+3.3 TARGET USER PERSONAS
+-------------------------
+
+  PERSONA A — ANITA (Citizen, 34, homemaker)
+    Goal: Know if her neighborhood is safe to be in.
+    Pain: Cannot interpret satellite maps or technical reports.
+    Needs: Simple color-coded safety status, alerts on WhatsApp.
+
+  PERSONA B — RAHUL (Volunteer, 27, NGO worker)
+    Goal: Coordinate on-ground response.
+    Pain: No real-time incident feed or task assignment system.
+    Needs: Incident map, task queue, communication tools.
+
+  PERSONA C — DM SINGH (District Magistrate, 52, authority)
+    Goal: Oversee area safety, dispatch resources efficiently.
+    Pain: Delayed and fragmented field reports.
+    Needs: Admin dashboard, alert logs, analytics.
+
+
+================================================================================
+SECTION 4: SYSTEM ARCHITECTURE
+================================================================================
+
+4.1 ARCHITECTURE OVERVIEW
+--------------------------
+
+  ┌──────────────────────────────────────────────────────────────────────────┐
+  │                          JhariaShield AI Platform                        │
+  ├──────────────────┬───────────────────────────┬───────────────────────────┤
+  │  MONITORING      │     PREDICTION             │  RESPONSE                 │
+  │  LAYER           │     LAYER                  │  LAYER                    │
+  │                  │                            │                           │
+  │  - NASA FIRMS    │  - Risk Scoring Engine     │  - Alert Dispatcher       │
+  │  - AQI APIs      │  - Zone Classifier         │  - WhatsApp (Twilio)      │
+  │  - Weather APIs  │  - Trend Detector          │  - Email (SMTP)           │
+  │  - User Reports  │  - Conflict Resolver       │  - Evacuation Suggester   │
+  │  - IoT Sensors   │  - Forecast Module         │  - Resource Locator       │
+  └──────────────────┴───────────────────────────┴───────────────────────────┘
+          │                        │                          │
+          ▼                        ▼                          ▼
+  ┌───────────────┐       ┌─────────────────┐       ┌─────────────────────┐
+  │  FastAPI      │       │  Supabase       │       │  n8n Automation     │
+  │  Backend      │◄─────►│  (PostgreSQL +  │◄─────►│  (Workflow Engine)  │
+  │               │       │   Auth + Edge)  │       │                     │
+  └───────────────┘       └─────────────────┘       └─────────────────────┘
+          │
+          ▼
+  ┌────────────────────────────┐
+  │  Next.js Frontend (Vercel) │
+  │  - Leaflet.js Map          │
+  │  - PWA / Offline Cache     │
+  │  - Multi-role Dashboards   │
+  └────────────────────────────┘
+
+4.2 MONITORING LAYER (DATA INGESTION)
+--------------------------------------
+
+  SOURCE              FREQUENCY    PROTOCOL       DATA POINTS
+  ──────────────────────────────────────────────────────────────
+  NASA FIRMS API      Every 1h     REST/HTTP      Fire radiative power,
+                                                  coordinates, confidence
+  OpenAQ / WAQI       Every 30m    REST/HTTP      AQI, PM2.5, CO, SO2, NO2
+  Open-Meteo API      Every 1h     REST/HTTP      Temp, wind, humidity
+  User Reports        Real-time    WebSocket/     Location, type, photo,
+                                   REST           description
+  IoT Sensors (ext.)  Every 5m     MQTT (future)  Ground temp, gas levels
+
+  Ingestion Pipeline:
+    - Scheduled FastAPI background tasks (APScheduler)
+    - Raw data stored in Supabase time-series tables
+    - Failed fetches retried with exponential backoff (max 3 retries)
+    - Data normalization before persistence (unit standardization)
+
+4.3 PREDICTION LAYER (AI ENGINE)
+----------------------------------
+  See Section 9 for full AI & Data Logic details.
+
+  Summary:
+    - Weighted composite risk score (0–100) per geographic grid cell
+    - Threshold-based zone classification
+    - Historical trend analysis (rolling 6h and 24h windows)
+    - Conflict resolution for contradicting sources
+
+4.4 RESPONSE LAYER (ALERTS & COORDINATION)
+--------------------------------------------
+  - n8n monitors risk_scores table in Supabase via webhook triggers
+  - When zone transitions to DANGER, n8n workflow fires:
+      1. Sends WhatsApp alert (Twilio sandbox or CallMeBot)
+      2. Sends email to registered authority users
+      3. Notifies volunteers assigned to that zone
+      4. Creates alert log entry in Supabase
+      5. Suggests nearest evacuation routes and shelters
+
+
+================================================================================
+SECTION 5: FEATURE SPECIFICATIONS
+================================================================================
+
+5.1 FEATURE 1 — INTERACTIVE RISK MAP
+--------------------------------------
+Priority: P0 (Must Have)
+
+DESCRIPTION:
+  A full-screen, map-first interface showing the real-time safety status of all
+  monitored zones in and around Jharia.
+
+FUNCTIONAL REQUIREMENTS:
+  FR-MAP-01: Display geographic zones as color-coded polygons:
+             - Green  = SAFE    (score 0–39)
+             - Yellow = WARNING (score 40–69)
+             - Red    = DANGER  (score 70–100)
+  FR-MAP-02: Overlay NASA FIRMS fire hotspots as orange markers.
+  FR-MAP-03: Display user-submitted incident pins on the map.
+  FR-MAP-04: Toggle layers: Fire / Reports / Heatmap / Air Quality.
+  FR-MAP-05: Heatmap visualization mode using kernel density estimation.
+  FR-MAP-06: Click on a zone to view:
+             - Current risk score
+             - Contributing factors (AQI, fire proximity, reports count)
+             - Last updated timestamp
+             - Nearest evacuation route
+  FR-MAP-07: Auto-center on user's current GPS location.
+  FR-MAP-08: Support map tiles cached offline (Leaflet offline plugin).
+
+TECHNICAL STACK:
+  - Leaflet.js with Leaflet.heat plugin for heatmaps
+  - Leaflet.offline for tile caching
+  - Supabase Realtime for live zone updates
+  - NASA FIRMS REST API for fire hotspot overlay
+
+NON-FUNCTIONAL REQUIREMENTS:
+  - Map must load within 3 seconds on 4G connection
+  - Offline tile cache up to 50MB
+  - Support zoom levels 10–18
+
+
+5.2 FEATURE 2 — INCIDENT REPORTING SYSTEM
+-------------------------------------------
+Priority: P0 (Must Have)
+
+DESCRIPTION:
+  Citizens can report environmental incidents directly from their mobile device.
+  Reports feed into the AI engine to improve risk scoring.
+
+FUNCTIONAL REQUIREMENTS:
+  FR-RPT-01: Report form with fields:
+             - Incident type (fire visible / gas smell / ground cracking /
+               breathing difficulty / other)
+             - Photo upload (optional, max 5MB)
+             - Auto-detected GPS location (with manual override option)
+             - Description (text, max 500 chars)
+             - Severity self-assessment (mild / moderate / severe)
+  FR-RPT-02: Anonymous reporting mode (no login required for citizens).
+  FR-RPT-03: Assign trust score to each report:
+             - Verified user: 1.0x weight
+             - Anonymous user: 0.5x weight
+             - Corroborated by 3+ reports in same area: 1.5x weight
+             - Flagged as suspicious: 0.1x weight
+  FR-RPT-04: Admin can flag/reject false reports.
+  FR-RPT-05: Reporters receive SMS/WhatsApp confirmation.
+  FR-RPT-06: Reports older than 6 hours marked as "historical."
+
+TECHNICAL STACK:
+  - Supabase Storage for image uploads
+  - Browser Geolocation API with fallback to IP-based location
+  - Supabase Auth for verified vs anonymous submission tracking
+
+
+5.3 FEATURE 3 — AI RISK ENGINE
+--------------------------------
+Priority: P0 (Must Have)
+See Section 9 for full technical detail.
+
+DESCRIPTION:
+  Core intelligence layer that continuously evaluates environmental risk across
+  spatial grid cells and classifies them into SAFE / WARNING / DANGER.
+
+KEY OUTPUTS:
+  - Risk score (0–100) per zone, refreshed every 15 minutes
+  - Zone classification with confidence level
+  - Trend direction (improving / stable / deteriorating)
+  - Top contributing factors (human-readable explanation)
+  - 6-hour risk forecast
+
+
+5.4 FEATURE 4 — AUTOMATED ALERTS SYSTEM
+-----------------------------------------
+Priority: P0 (Must Have)
+
+DESCRIPTION:
+  When risk crosses the DANGER threshold (score >= 70), automated alerts are
+  dispatched to affected users without manual intervention.
+
+FUNCTIONAL REQUIREMENTS:
+  FR-ALT-01: Alert channels: WhatsApp (primary), Email (secondary).
+  FR-ALT-02: Alert content includes:
+             - Zone name and current risk level
+             - Primary hazard (fire / gas / subsidence / air quality)
+             - Recommended action (stay indoors / evacuate / shelter)
+             - Nearest shelter/hospital address + distance
+             - Alert ID for tracking
+  FR-ALT-03: Users can opt-in/out of specific alert types.
+  FR-ALT-04: Alert deduplication: same zone does not re-alert within 30 minutes.
+  FR-ALT-05: Alerts escalate: WARNING → 1 alert, DANGER → repeat every 1h.
+  FR-ALT-06: All alert events logged with timestamp and delivery status.
+  FR-ALT-07: Admin can manually trigger alerts for custom areas.
+
+ALERT MESSAGE TEMPLATE (WhatsApp):
+  ⚠️ JHARIASHIELD ALERT – [ZONE NAME]
+  Risk Level: 🔴 DANGER (Score: [XX]/100)
+  Hazard: [Underground Fire / Toxic Gas / Subsidence / High AQI]
+  Action: [EVACUATE IMMEDIATELY / STAY INDOORS / AVOID AREA]
+  Shelter: [Shelter Name] – [X] km from you
+  [Maps Link]
+  Alert ID: [XXXXX] | Time: [HH:MM]
+  Reply STOP to unsubscribe.
+
+
+5.5 FEATURE 5 — AI CHAT ASSISTANT
+------------------------------------
+Priority: P1 (High)
+
+DESCRIPTION:
+  A conversational AI assistant that answers natural language queries about
+  area safety, evacuation, resources, and reporting procedures.
+
+FUNCTIONAL REQUIREMENTS:
+  FR-CHT-01: Accepts questions like:
+             - "Is my area safe right now?"
+             - "Where is the nearest shelter?"
+             - "What should I do if I smell gas?"
+             - "How do I report an incident?"
+             - "What is the risk forecast for tomorrow?"
+  FR-CHT-02: Context-aware: uses user's GPS location to personalize responses.
+  FR-CHT-03: Fetches live risk data from Supabase to ground responses.
+  FR-CHT-04: Multilingual support: Hindi and English (Hinglish mode).
+  FR-CHT-05: Graceful degradation: canned responses if API unavailable offline.
+  FR-CHT-06: Escalation path: "Would you like to report this? [Yes/No]"
+
+TECHNICAL STACK:
+  - OpenAI GPT-4o-mini (or Ollama Mistral for offline fallback)
+  - LangChain for tool calling (Supabase fetch, location lookup)
+  - System prompt includes current zone risk context
+
+
+5.6 FEATURE 6 — MULTI-ROLE SYSTEM
+------------------------------------
+Priority: P0 (Must Have)
+
+DESCRIPTION:
+  Three distinct user roles with different access levels and UI views.
+
+  ROLE: CITIZEN (DEFAULT)
+    - View risk map
+    - Submit incident reports
+    - Receive alerts
+    - Use AI chat assistant
+    - View nearby resources
+
+  ROLE: VOLUNTEER
+    - All citizen capabilities
+    - View incident task queue for assigned zones
+    - Update incident status (investigating / resolved)
+    - Access volunteer coordination board
+    - View resource inventory
+
+  ROLE: ADMIN (AUTHORITY)
+    - All volunteer capabilities
+    - Full analytics dashboard
+    - Manage users and zone assignments
+    - Manually trigger or suppress alerts
+    - Review and flag reports
+    - Export data (CSV, PDF)
+    - View audit logs
+
+FUNCTIONAL REQUIREMENTS:
+  FR-ROLE-01: Supabase Auth handles registration and login.
+  FR-ROLE-02: Role assigned during registration (admin approval for Volunteer+).
+  FR-ROLE-03: Row-Level Security (RLS) on all Supabase tables per role.
+  FR-ROLE-04: JWT tokens store role; backend validates on each request.
+
+
+================================================================================
+SECTION 6: TECHNICAL DESIGN
+================================================================================
+
+6.1 FRONTEND — NEXT.JS (APP ROUTER)
+-------------------------------------
+
+STRUCTURE:
+  app/
+  ├── (public)/
+  │   ├── page.tsx              # Landing / login redirect
+  │   └── auth/
+  │       ├── login/page.tsx
+  │       └── register/page.tsx
+  ├── (citizen)/
+  │   ├── layout.tsx            # Citizen shell
+  │   ├── map/page.tsx          # Interactive risk map
+  │   ├── report/page.tsx       # Incident submission
+  │   └── chat/page.tsx         # AI assistant
+  ├── (volunteer)/
+  │   ├── layout.tsx
+  │   ├── incidents/page.tsx    # Incident task queue
+  │   └── resources/page.tsx
+  ├── (admin)/
+  │   ├── layout.tsx
+  │   ├── dashboard/page.tsx    # Analytics dashboard
+  │   ├── alerts/page.tsx
+  │   ├── users/page.tsx
+  │   └── reports/page.tsx
+  └── api/
+      └── chat/route.ts         # Streaming chat endpoint
+
+KEY LIBRARIES:
+  - next@14 (App Router)
+  - tailwindcss@3
+  - leaflet@1.9 + react-leaflet@4
+  - @supabase/supabase-js@2
+  - recharts (analytics charts)
+  - react-hook-form + zod (form validation)
+  - next-pwa (service worker generation)
+  - swr (data fetching with revalidation)
+
+PWA CONFIGURATION:
+  next.config.js includes next-pwa with:
+  - runtimeCaching for API responses (stale-while-revalidate)
+  - precaching for static assets
+  - Background sync for offline report submissions
+  - Push notification support (Web Push API)
+
+
+6.2 BACKEND — FASTAPI (PYTHON)
+--------------------------------
+
+STRUCTURE:
+  backend/
+  ├── main.py                   # FastAPI app entry
+  ├── routers/
+  │   ├── reports.py            # Incident report endpoints
+  │   ├── risk.py               # Risk score endpoints
+  │   ├── alerts.py             # Alert management
+  │   ├── chat.py               # AI chat proxy
+  │   └── resources.py          # Shelters/hospitals
+  ├── services/
+  │   ├── risk_engine.py        # Core scoring algorithm
+  │   ├── data_fetcher.py       # External API fetchers
+  │   ├── alert_dispatcher.py   # Alert sending logic
+  │   └── trust_scorer.py       # Report trust calculation
+  ├── models/
+  │   ├── schemas.py            # Pydantic request/response models
+  │   └── db_models.py          # SQLAlchemy ORM models
+  ├── tasks/
+  │   └── scheduler.py          # APScheduler background jobs
+  └── utils/
+      ├── geo.py                # Haversine, zone mapping
+      └── cache.py              # Redis-like in-memory cache
+
+BACKGROUND TASKS (APScheduler):
+  - fetch_nasa_firms()          every 60 min
+  - fetch_aqi_data()            every 30 min
+  - fetch_weather_data()        every 60 min
+  - recalculate_risk_scores()   every 15 min
+  - cleanup_old_data()          every 24 h
+
+
+6.3 DATABASE — SUPABASE (POSTGRESQL)
+--------------------------------------
+See Section 8 for full schema.
+
+SUPABASE FEATURES USED:
+  - PostgreSQL (relational data)
+  - Supabase Auth (JWT-based authentication)
+  - Supabase Storage (incident photo uploads)
+  - Supabase Realtime (live zone status updates to frontend)
+  - Row-Level Security policies per role
+  - Edge Functions (lightweight serverless triggers)
+
+
+6.4 CONNECTIVITY & OFFLINE SUPPORT
+-------------------------------------
+
+STRATEGY:
+  [1] Next.js PWA with next-pwa:
+      - Offline fallback page
+      - Cache-first for map tiles
+      - Network-first for risk data (with stale fallback)
+  [2] Offline incident reporting:
+      - Form submissions queued in IndexedDB
+      - Background sync sends when connection restored
+  [3] API retry logic:
+      - All fetch calls wrapped with exponential backoff
+      - Max 3 retries, then show cached data with staleness indicator
+  [4] Data compression:
+      - GZip on all API responses
+      - Minimal JSON payloads (exclude unused fields)
+  [5] Map tile caching:
+      - Leaflet.offline pre-downloads tiles for key zoom levels (11–15)
+      - 50MB budget for offline tile storage
+
+
+================================================================================
+SECTION 7: API DESIGN
+================================================================================
+
+BASE URL: https://api.jhariashield.in/v1
+
+AUTH: Bearer token (Supabase JWT) in Authorization header.
+      Public endpoints marked with [PUBLIC].
+
+GLOBAL HEADERS:
+  Content-Type: application/json
+  Accept: application/json
+  Authorization: Bearer <JWT_TOKEN>
+
+ERROR FORMAT:
+  {
+    "error": {
+      "code": "ZONE_NOT_FOUND",
+      "message": "No zone found for given coordinates.",
+      "status": 404
+    }
+  }
+
+────────────────────────────────────────────────
+7.1 REPORT ENDPOINTS
+────────────────────────────────────────────────
+
+POST /reports [PUBLIC]
+  Description: Submit a new incident report.
+
+  Request Body:
+  {
+    "incident_type": "gas_smell",
+    "latitude": 23.7564,
+    "longitude": 86.4308,
+    "description": "Strong sulfur smell near main road",
+    "severity": "moderate",
+    "photo_url": "https://storage.supabase.../photo.jpg"
+  }
+
+  Response 201:
+  {
+    "report_id": "rpt_a1b2c3d4",
+    "status": "received",
+    "trust_score": 0.5,
+    "zone_id": "zone_dhanbad_12",
+    "message": "Report received. We'll alert authorities if risk is confirmed.",
+    "created_at": "2025-06-15T09:23:00Z"
+  }
+
+  Validation:
+  - incident_type: enum [fire_visible, gas_smell, ground_cracking,
+                          breathing_difficulty, subsidence, other]
+  - latitude: float, -90 to 90
+  - longitude: float, -180 to 180
+  - severity: enum [mild, moderate, severe]
+  - photo_url: optional, must be Supabase Storage URL
+  - description: max 500 chars
+
+──────────────────────────────────────────────
+
+GET /reports?zone_id=&limit=&offset= [AUTH]
+  Description: Fetch paginated reports for a zone.
+
+  Query Params:
+  - zone_id: string (required)
+  - limit: int (default 20, max 100)
+  - offset: int (default 0)
+  - status: enum [active, historical, flagged] (optional)
+
+  Response 200:
+  {
+    "total": 142,
+    "reports": [
+      {
+        "report_id": "rpt_a1b2c3d4",
+        "incident_type": "gas_smell",
+        "severity": "moderate",
+        "trust_score": 0.5,
+        "latitude": 23.7564,
+        "longitude": 86.4308,
+        "description": "Strong sulfur smell...",
+        "photo_url": "...",
+        "created_at": "2025-06-15T09:23:00Z",
+        "status": "active"
+      }
+    ]
+  }
+
+──────────────────────────────────────────────
+
+PATCH /reports/{report_id}/flag [ADMIN]
+  Description: Flag a report as suspicious or rejected.
+
+  Request Body:
+  {
+    "flag_reason": "duplicate_report",
+    "admin_note": "Same as report rpt_b2c3d4e5"
+  }
+
+  Response 200:
+  {
+    "report_id": "rpt_a1b2c3d4",
+    "status": "flagged",
+    "updated_at": "2025-06-15T10:00:00Z"
+  }
+
+────────────────────────────────────────────────
+7.2 RISK ENDPOINTS
+────────────────────────────────────────────────
+
+GET /risk/zone/{zone_id} [PUBLIC]
+  Description: Get current risk data for a specific zone.
+
+  Response 200:
+  {
+    "zone_id": "zone_dhanbad_12",
+    "zone_name": "Jharia Central",
+    "risk_score": 78.4,
+    "classification": "DANGER",
+    "confidence": 0.87,
+    "trend": "deteriorating",
+    "factors": {
+      "fire_proximity": 35.2,
+      "aqi": 28.1,
+      "active_reports": 12.0,
+      "ground_temp": 3.1
+    },
+    "forecast_6h": 82.1,
+    "last_updated": "2025-06-15T09:15:00Z",
+    "recommended_action": "EVACUATE_IMMEDIATELY",
+    "nearest_shelter": {
+      "name": "Dhanbad Community Hall",
+      "address": "Bank More, Dhanbad",
+      "distance_km": 2.3,
+      "lat": 23.7981,
+      "lon": 86.4538
+    }
+  }
+
+──────────────────────────────────────────────
+
+GET /risk/map [PUBLIC]
+  Description: Get all zones with current risk scores for map rendering.
+
+  Query Params:
+  - bbox: "23.70,86.38,23.85,86.55" (bounding box, optional)
+
+  Response 200:
+  {
+    "zones": [
+      {
+        "zone_id": "zone_dhanbad_12",
+        "zone_name": "Jharia Central",
+        "center_lat": 23.7564,
+        "center_lon": 86.4308,
+        "polygon": [[23.75, 86.42], [23.76, 86.43], ...],
+        "risk_score": 78.4,
+        "classification": "DANGER",
+        "last_updated": "2025-06-15T09:15:00Z"
+      }
+    ],
+    "total_zones": 47,
+    "generated_at": "2025-06-15T09:15:00Z"
+  }
+
+──────────────────────────────────────────────
+
+GET /risk/heatmap [PUBLIC]
+  Description: Returns point data for heatmap visualization.
+
+  Response 200:
+  {
+    "points": [
+      { "lat": 23.7564, "lon": 86.4308, "intensity": 0.78 },
+      ...
+    ]
+  }
+
+────────────────────────────────────────────────
+7.3 ALERT ENDPOINTS
+────────────────────────────────────────────────
+
+GET /alerts?zone_id=&status= [AUTH]
+  Description: Fetch alerts for a zone.
+
+  Response 200:
+  {
+    "alerts": [
+      {
+        "alert_id": "alt_x1y2z3",
+        "zone_id": "zone_dhanbad_12",
+        "alert_type": "DANGER",
+        "triggered_at": "2025-06-15T09:15:00Z",
+        "channels": ["whatsapp", "email"],
+        "recipients_count": 342,
+        "delivery_status": "delivered",
+        "risk_score_at_trigger": 78.4
+      }
+    ]
+  }
+
+──────────────────────────────────────────────
+
+POST /alerts/manual [ADMIN]
+  Description: Manually trigger an alert for a zone.
+
+  Request Body:
+  {
+    "zone_id": "zone_dhanbad_12",
+    "alert_type": "WARNING",
+    "custom_message": "Controlled burn scheduled at 14:00. Avoid area.",
+    "channels": ["whatsapp", "email"]
+  }
+
+  Response 201:
+  {
+    "alert_id": "alt_a9b8c7",
+    "status": "queued",
+    "estimated_recipients": 234
+  }
+
+────────────────────────────────────────────────
+7.4 CHAT ENDPOINT
+────────────────────────────────────────────────
+
+POST /chat [PUBLIC]
+  Description: Send a query to the AI assistant.
+
+  Request Body:
+  {
+    "query": "Is my area safe?",
+    "latitude": 23.7564,
+    "longitude": 86.4308,
+    "session_id": "sess_abc123",
+    "language": "en"
+  }
+
+  Response 200 (streaming SSE):
+  {
+    "response": "Based on current data, your area (Jharia Central) is at DANGER level with a risk score of 78/100. There is an active underground fire 400 meters from your location. I strongly recommend evacuating to Dhanbad Community Hall, 2.3 km away. Shall I report this situation on your behalf?",
+    "zone_context": {
+      "zone_id": "zone_dhanbad_12",
+      "classification": "DANGER",
+      "risk_score": 78.4
+    },
+    "session_id": "sess_abc123"
+  }
+
+────────────────────────────────────────────────
+7.5 RESOURCES ENDPOINT
+────────────────────────────────────────────────
+
+GET /resources?lat=&lon=&type=&radius_km= [PUBLIC]
+  Description: Find nearby emergency resources.
+
+  Query Params:
+  - lat, lon: float (required)
+  - type: enum [shelter, hospital, fire_station, police] (optional, all if blank)
+  - radius_km: float (default 10)
+
+  Response 200:
+  {
+    "resources": [
+      {
+        "resource_id": "res_001",
+        "type": "shelter",
+        "name": "Dhanbad Community Hall",
+        "address": "Bank More, Dhanbad, Jharkhand",
+        "latitude": 23.7981,
+        "longitude": 86.4538,
+        "distance_km": 2.3,
+        "capacity": 500,
+        "contact_phone": "+91-326-1234567",
+        "is_operational": true,
+        "last_verified": "2025-06-01"
+      }
+    ]
+  }
+
+
+================================================================================
+SECTION 8: DATABASE SCHEMA
+================================================================================
+
+DATABASE: Supabase (PostgreSQL 15)
+
+CONVENTIONS:
+  - All primary keys: UUID (gen_random_uuid())
+  - Timestamps: timestamptz (UTC)
+  - Soft deletes: deleted_at column (NULL = active)
+  - Row-Level Security (RLS): enabled on all tables
+
+────────────────────────────────────────────────
+TABLE: users
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  auth_id         UUID NOT NULL UNIQUE      -- Supabase Auth user ID
+  full_name       VARCHAR(100) NOT NULL
+  phone_number    VARCHAR(15)               -- E.164 format
+  email           VARCHAR(255)
+  role            VARCHAR(20) NOT NULL      -- citizen / volunteer / admin
+  zone_id         UUID REFERENCES zones(id) -- home/assigned zone
+  language_pref   VARCHAR(5) DEFAULT 'en'   -- en / hi
+  alert_opt_in    BOOLEAN DEFAULT TRUE
+  trust_level     FLOAT DEFAULT 1.0         -- increases with verified reports
+  created_at      TIMESTAMPTZ DEFAULT now()
+  updated_at      TIMESTAMPTZ DEFAULT now()
+  deleted_at      TIMESTAMPTZ               -- soft delete
+
+INDEXES:
+  CREATE INDEX idx_users_zone ON users(zone_id);
+  CREATE INDEX idx_users_role ON users(role);
+
+RLS POLICIES:
+  - Users can SELECT/UPDATE their own row.
+  - Admins can SELECT all rows.
+
+────────────────────────────────────────────────
+TABLE: zones
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  name            VARCHAR(100) NOT NULL
+  district        VARCHAR(100) NOT NULL
+  state           VARCHAR(100) NOT NULL DEFAULT 'Jharkhand'
+  center_lat      FLOAT NOT NULL
+  center_lon      FLOAT NOT NULL
+  polygon         JSONB                     -- GeoJSON polygon coordinates
+  area_km2        FLOAT
+  population_est  INTEGER
+  is_active       BOOLEAN DEFAULT TRUE
+  created_at      TIMESTAMPTZ DEFAULT now()
+
+INDEXES:
+  CREATE INDEX idx_zones_coords ON zones(center_lat, center_lon);
+
+────────────────────────────────────────────────
+TABLE: reports
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  zone_id         UUID REFERENCES zones(id) ON DELETE SET NULL
+  submitted_by    UUID REFERENCES users(id) ON DELETE SET NULL
+  is_anonymous    BOOLEAN DEFAULT FALSE
+  incident_type   VARCHAR(50) NOT NULL
+                  -- fire_visible / gas_smell / ground_cracking /
+                  -- breathing_difficulty / subsidence / other
+  severity        VARCHAR(20) NOT NULL       -- mild / moderate / severe
+  description     TEXT
+  photo_url       TEXT                       -- Supabase Storage URL
+  latitude        FLOAT NOT NULL
+  longitude       FLOAT NOT NULL
+  trust_score     FLOAT DEFAULT 0.5          -- 0.0 to 2.0
+  status          VARCHAR(20) DEFAULT 'active'
+                  -- active / historical / flagged / resolved
+  flagged_by      UUID REFERENCES users(id)
+  flag_reason     TEXT
+  created_at      TIMESTAMPTZ DEFAULT now()
+  updated_at      TIMESTAMPTZ DEFAULT now()
+
+INDEXES:
+  CREATE INDEX idx_reports_zone ON reports(zone_id);
+  CREATE INDEX idx_reports_status ON reports(status);
+  CREATE INDEX idx_reports_created ON reports(created_at DESC);
+
+────────────────────────────────────────────────
+TABLE: risk_scores
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  zone_id         UUID NOT NULL REFERENCES zones(id)
+  score           FLOAT NOT NULL              -- 0.0 to 100.0
+  classification  VARCHAR(10) NOT NULL        -- SAFE / WARNING / DANGER
+  confidence      FLOAT NOT NULL              -- 0.0 to 1.0
+  trend           VARCHAR(20)                 -- improving / stable / deteriorating
+  forecast_6h     FLOAT                       -- predicted score in 6 hours
+  factor_fire     FLOAT                       -- fire proximity contribution
+  factor_aqi      FLOAT                       -- air quality contribution
+  factor_reports  FLOAT                       -- human reports contribution
+  factor_weather  FLOAT                       -- weather contribution
+  raw_inputs      JSONB                       -- snapshot of raw data used
+  computed_at     TIMESTAMPTZ DEFAULT now()
+
+INDEXES:
+  CREATE INDEX idx_risk_zone ON risk_scores(zone_id);
+  CREATE INDEX idx_risk_computed ON risk_scores(computed_at DESC);
+
+NOTE: Only latest score per zone is "current." Historical scores retained for
+trend analysis. Partition by month for performance at scale.
+
+────────────────────────────────────────────────
+TABLE: satellite_data
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  source          VARCHAR(50) NOT NULL        -- NASA_FIRMS / ISRO
+  fire_latitude   FLOAT NOT NULL
+  fire_longitude  FLOAT NOT NULL
+  brightness      FLOAT                       -- Kelvin
+  frp             FLOAT                       -- Fire Radiative Power (MW)
+  confidence      INTEGER                     -- 0-100% from NASA
+  acq_date        DATE NOT NULL
+  acq_time        VARCHAR(4)                  -- HHMM UTC
+  fetched_at      TIMESTAMPTZ DEFAULT now()
+
+INDEXES:
+  CREATE INDEX idx_sat_coords ON satellite_data(fire_latitude, fire_longitude);
+  CREATE INDEX idx_sat_date ON satellite_data(acq_date DESC);
+
+────────────────────────────────────────────────
+TABLE: environmental_readings
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  zone_id         UUID REFERENCES zones(id)
+  source          VARCHAR(50)                 -- OpenAQ / WAQI / OpenMeteo
+  aqi             FLOAT
+  pm25            FLOAT                       -- μg/m³
+  pm10            FLOAT
+  co_ppm          FLOAT                       -- CO in ppm
+  so2_ppm         FLOAT
+  no2_ppm         FLOAT
+  temperature_c   FLOAT
+  humidity_pct    FLOAT
+  wind_speed_ms   FLOAT
+  wind_direction  INTEGER                     -- degrees
+  recorded_at     TIMESTAMPTZ NOT NULL
+  fetched_at      TIMESTAMPTZ DEFAULT now()
+
+INDEXES:
+  CREATE INDEX idx_env_zone ON environmental_readings(zone_id);
+  CREATE INDEX idx_env_recorded ON environmental_readings(recorded_at DESC);
+
+────────────────────────────────────────────────
+TABLE: alerts
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  zone_id         UUID REFERENCES zones(id)
+  triggered_by    VARCHAR(20) NOT NULL        -- system / admin
+  admin_id        UUID REFERENCES users(id)   -- if triggered_by = admin
+  alert_type      VARCHAR(10) NOT NULL        -- WARNING / DANGER / INFO
+  risk_score      FLOAT                       -- score at time of trigger
+  message         TEXT NOT NULL
+  channels        TEXT[]                      -- {whatsapp, email, sms}
+  recipients_count INTEGER DEFAULT 0
+  delivery_status VARCHAR(20) DEFAULT 'queued'
+                  -- queued / sending / delivered / failed
+  custom_override BOOLEAN DEFAULT FALSE       -- admin override flag
+  triggered_at    TIMESTAMPTZ DEFAULT now()
+  delivered_at    TIMESTAMPTZ
+
+INDEXES:
+  CREATE INDEX idx_alerts_zone ON alerts(zone_id);
+  CREATE INDEX idx_alerts_triggered ON alerts(triggered_at DESC);
+
+────────────────────────────────────────────────
+TABLE: resources
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  zone_id         UUID REFERENCES zones(id)
+  type            VARCHAR(30) NOT NULL
+                  -- shelter / hospital / fire_station / police
+  name            VARCHAR(150) NOT NULL
+  address         TEXT NOT NULL
+  latitude        FLOAT NOT NULL
+  longitude       FLOAT NOT NULL
+  capacity        INTEGER                     -- shelter capacity
+  contact_phone   VARCHAR(20)
+  contact_email   VARCHAR(255)
+  is_operational  BOOLEAN DEFAULT TRUE
+  last_verified   DATE
+  notes           TEXT
+  created_at      TIMESTAMPTZ DEFAULT now()
+  updated_at      TIMESTAMPTZ DEFAULT now()
+
+INDEXES:
+  CREATE INDEX idx_resources_type ON resources(type);
+  CREATE INDEX idx_resources_coords ON resources(latitude, longitude);
+
+────────────────────────────────────────────────
+TABLE: audit_logs
+────────────────────────────────────────────────
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid()
+  user_id         UUID REFERENCES users(id)
+  action          VARCHAR(100) NOT NULL
+  entity_type     VARCHAR(50)                 -- report / alert / user / zone
+  entity_id       UUID
+  details         JSONB
+  ip_address      INET
+  created_at      TIMESTAMPTZ DEFAULT now()
+
+INDEXES:
+  CREATE INDEX idx_audit_user ON audit_logs(user_id);
+  CREATE INDEX idx_audit_created ON audit_logs(created_at DESC);
+
+
+================================================================================
+SECTION 9: AI & DATA LOGIC
+================================================================================
+
+9.1 RISK SCORING FORMULA
+--------------------------
+
+Risk Score (0–100) is computed as a weighted sum of normalized sub-scores:
+
+  RISK_SCORE = (W_fire  × S_fire)
+             + (W_aqi   × S_aqi)
+             + (W_rep   × S_reports)
+             + (W_weath × S_weather)
+             + (W_trend × S_trend_modifier)
+
+DEFAULT WEIGHTS:
+  W_fire  = 0.40  (Fire proximity — highest weight, most objective)
+  W_aqi   = 0.25  (Air quality index)
+  W_rep   = 0.20  (Active crowdsourced reports)
+  W_weath = 0.10  (Weather amplification factor)
+  W_trend = 0.05  (Trend momentum)
+
+SUB-SCORE COMPUTATIONS:
+
+  S_fire (0–100):
+    - Find nearest NASA FIRMS hotspot within 5km of zone center
+    - distance_km = haversine(zone_center, hotspot)
+    - frp_weight = min(hotspot.frp / 100, 1.0)  -- FRP capped at 100 MW
+    - S_fire = (1 - distance_km/5) × frp_weight × 100
+    - If no hotspot within 5km: S_fire = 0
+
+  S_aqi (0–100):
+    - AQI bracket mapping:
+        AQI 0–50:    S_aqi = 0     (Good)
+        AQI 51–100:  S_aqi = 25    (Moderate)
+        AQI 101–150: S_aqi = 50    (Unhealthy for sensitive)
+        AQI 151–200: S_aqi = 70    (Unhealthy)
+        AQI 201–300: S_aqi = 85    (Very Unhealthy)
+        AQI 300+:    S_aqi = 100   (Hazardous)
+    - Gas boost: if CO > 9 ppm → S_aqi += 15 (capped at 100)
+    - Gas boost: if SO2 > 75 μg/m³ → S_aqi += 10 (capped at 100)
+
+  S_reports (0–100):
+    - Count active reports in zone within last 6 hours
+    - Weight each by trust_score
+    - weighted_count = Σ(report.trust_score) for active reports
+    - S_reports = min(weighted_count × 10, 100)
+    - Severity multiplier: mild=1.0, moderate=1.5, severe=2.0
+
+  S_weather (0–100):
+    - Amplification factor (does not independently drive score high)
+    - High wind speed (>20 km/h): amplify fire/gas spread risk
+    - Low humidity (<30%): increase fire risk
+    - Formula: S_weather = (wind_factor × 0.6) + (humidity_factor × 0.4)
+    - wind_factor = min(wind_speed_ms / 10, 1.0) × 100
+    - humidity_factor = max(0, (50 - humidity_pct) / 50) × 100
+
+  S_trend_modifier (-20 to +20):
+    - Compare current RISK_SCORE (before trend) to 6h rolling average
+    - If increasing > 15 points: trend_modifier = +20 (deteriorating)
+    - If increasing 5–15 points: trend_modifier = +10
+    - If stable (±5):            trend_modifier = 0
+    - If decreasing 5–15 points: trend_modifier = -10 (improving)
+    - If decreasing > 15 points: trend_modifier = -20
+
+FINAL CLAMPING:
+  RISK_SCORE = max(0, min(100, RISK_SCORE))
+
+CLASSIFICATION THRESHOLDS:
+  0  – 39:  SAFE    (green)
+  40 – 69:  WARNING (yellow)
+  70 – 100: DANGER  (red)
+
+9.2 DATA FUSION STRATEGY
+--------------------------
+
+CONFLICT RESOLUTION (when sources disagree):
+
+  Case 1: Satellite shows fire, no human reports
+    → Trust satellite (objective), raise WARNING.
+    → AI note: "Satellite fire detected, awaiting ground confirmation."
+
+  Case 2: Many human reports, no satellite evidence
+    → If ≥ 3 reports with trust_score > 1.0: raise WARNING.
+    → If < 3 reports: no automatic threshold increase, monitor.
+
+  Case 3: Satellite + human reports agree
+    → Confidence multiplier: 1.2× (max confidence = 1.0)
+    → Fast-track to DANGER classification.
+
+  Case 4: Sensor shows anomaly but satellite clear
+    → Trust sensor for localized threat (e.g., underground gas).
+    → Narrow alert radius (500m vs 2km default).
+
+  Case 5: Contradictory human reports
+    → Use trust_score weighting. Ignore reports flagged as suspicious.
+
+CONFIDENCE SCORE:
+  confidence = (n_sources / max_sources) × average_source_confidence
+  where max_sources = 4 (satellite, AQI, weather, reports)
+
+9.3 FORECASTING
+----------------
+  Method: Exponential smoothing (simple, no heavy ML dependency)
+  forecast_6h = alpha × current_score + (1 - alpha) × previous_6h_avg
+  alpha = 0.3 (smoothing factor)
+
+  Alternatively, if historical data >= 30 days: train a lightweight
+  scikit-learn LinearRegression on (hour_of_day, day_of_week, fire_frp,
+  aqi, report_count) → predict 6h score.
+
+9.4 ZONE GRID
+--------------
+  Jharia region divided into ~0.5km × 0.5km grid cells.
+  Each cell = one "zone" for scoring purposes.
+  Zones with population_est < 10 still scored but alerts not sent.
+  Zone boundaries stored as GeoJSON polygons in zones.polygon.
+
+
+================================================================================
+SECTION 10: AUTOMATION (n8n WORKFLOWS)
+================================================================================
+
+10.1 WORKFLOW 1 — DANGER ALERT DISPATCH
+-----------------------------------------
+TRIGGER: Supabase Webhook → risk_scores INSERT
+CONDITION: new.classification = 'DANGER' AND zone was not DANGER in previous row
+
+STEPS:
+  1. [Supabase Query] Fetch zone details (name, population, center coords)
+  2. [Supabase Query] Fetch recent alerts: filter same zone, triggered_at > now()-30min
+  3. [IF] Alert sent in last 30 min? → STOP (deduplication)
+  4. [Supabase Query] Fetch users in zone with alert_opt_in = TRUE
+  5. [IF] User has phone_number → [Twilio/CallMeBot] Send WhatsApp alert
+  6. [IF] User has email → [SMTP] Send email alert
+  7. [Supabase Insert] Create new row in alerts table with delivery_status
+  8. [Supabase Query] Fetch admin users → send admin notification
+  9. [Supabase Insert] Create audit_log entry: "DANGER alert dispatched for [zone]"
+
+WHATSAPP MESSAGE: (see Section 5.4 template)
+EMAIL SUBJECT: 🚨 DANGER ALERT: [Zone Name] – JhariaShield AI
+
+10.2 WORKFLOW 2 — DAILY SUMMARY REPORT
+----------------------------------------
+TRIGGER: Cron — every day at 07:00 IST
+
+STEPS:
+  1. [Supabase Query] Aggregate yesterday's risk data:
+     - Zones that reached DANGER
+     - Total reports submitted
+     - Alert count
+     - AQI average per zone
+  2. [Supabase Query] Fetch all admin users
+  3. [SMTP] Send formatted daily summary email to each admin
+  4. [Supabase Insert] Log workflow execution
+
+10.3 WORKFLOW 3 — NEW REPORT CROSS-CHECK
+------------------------------------------
+TRIGGER: Supabase Webhook → reports INSERT
+
+STEPS:
+  1. [Supabase Query] Count reports in same zone, last 2 hours
+  2. [IF] Count >= 3 AND total weighted trust_score > 3.0:
+     a. [HTTP] POST /risk/trigger-recalculation for zone_id
+     b. [IF] New score >= WARNING → fire Workflow 1
+  3. [SMTP] Send confirmation to reporter (if email provided)
+  4. [Supabase Insert] Audit log
+
+10.4 WORKFLOW 4 — SENSOR DATA INGESTION
+-----------------------------------------
+TRIGGER: Cron — every 30 minutes
+
+STEPS:
+  1. [HTTP] GET OpenAQ API for bounding box (Jharia region)
+  2. [HTTP] GET Open-Meteo API for temperature, wind, humidity
+  3. [Supabase Insert] Batch insert environmental_readings
+  4. [HTTP] GET NASA FIRMS for last 6 hours (Jharia bbox)
+  5. [Supabase Insert] Batch insert satellite_data
+  6. [HTTP] POST /risk/recalculate-all (trigger scoring cycle)
+  7. [IF] Any errors → [SMTP] Alert to system admin
+
+10.5 WORKFLOW 5 — WARNING ESCALATION
+--------------------------------------
+TRIGGER: Cron — every 1 hour
+
+STEPS:
+  1. [Supabase Query] Fetch zones in DANGER status for > 2 hours
+  2. [IF] Zone still DANGER AND last alert > 1 hour ago:
+     a. Re-trigger Workflow 1 (repeat alert)
+     b. Flag zone for admin review
+  3. [Supabase Update] Update alert escalation flag
+
+
+================================================================================
+SECTION 11: UI/UX REQUIREMENTS
+================================================================================
+
+11.1 DESIGN PRINCIPLES
+------------------------
+  [1] MAP-FIRST: The risk map is the primary view on every dashboard.
+  [2] PROGRESSIVE DISCLOSURE: Simple view by default, details on tap/click.
+  [3] ACCESSIBILITY: Icon + color + text for all status indicators (not color alone).
+  [4] LOW-LITERACY SUPPORT: Large icons, voice-friendly labels, minimal text.
+  [5] MOBILE-FIRST: Designed for 5–6" screens, tested on Android (primary).
+  [6] SPEED: Sub-3s load on 4G, functional UI on 2G with cached data.
+
+11.2 COLOR SYSTEM
+------------------
+  SAFE:    #22C55E (green-500)    Background: #F0FDF4
+  WARNING: #EAB308 (yellow-500)  Background: #FEFCE8
+  DANGER:  #EF4444 (red-500)     Background: #FEF2F2
+  Primary: #1E3A5F (dark navy)
+  Surface: #F8FAFC
+  Text:    #0F172A
+
+11.3 CITIZEN VIEW
+------------------
+  Navigation: Bottom tab bar (Map / Report / Chat / Profile)
+
+  MAP TAB:
+    - Full-screen Leaflet map with top overlay showing:
+      * Current zone name
+      * Risk badge (SAFE/WARNING/DANGER pill)
+      * Last updated timestamp
+    - Floating "My Location" button (bottom right)
+    - Layer toggle buttons (top right)
+    - Zone tap → bottom sheet with risk details
+
+  REPORT TAB:
+    - Single-screen form (no multi-step wizard for speed)
+    - Large icon buttons for incident type selection
+    - Camera icon for photo upload
+    - Auto-location toggle with map preview
+    - Submit button (full width, prominent)
+
+  CHAT TAB:
+    - Chat bubbles interface
+    - Pre-set quick questions at top (pill buttons):
+      "Is my area safe?" | "Nearest shelter?" | "What do I do?"
+    - Text input at bottom
+    - Voice input button (future)
+
+  PROFILE TAB:
+    - Name, phone, zone
+    - Alert preferences
+    - My report history
+    - Language toggle (English / Hindi)
+
+11.4 VOLUNTEER VIEW
+--------------------
+  Navigation: Bottom tab bar (Map / Incidents / Resources / Profile)
+
+  INCIDENTS TAB:
+    - Filterable list: All / My Zone / Unassigned / In Progress
+    - Each card: incident type icon, severity badge, time, trust score
+    - Tap → detail view with map pin + action buttons:
+      [Mark Investigating] [Mark Resolved] [Escalate to Admin]
+
+11.5 ADMIN DASHBOARD
+---------------------
+  Layout: Side navigation (desktop) or hamburger (mobile)
+
+  SECTIONS:
+    1. LIVE MAP: Full-screen risk map with admin overlays
+    2. ANALYTICS:
+       - Risk score trend (line chart — last 7 days per zone)
+       - AQI trend per zone (bar chart)
+       - Report volume heatmap (calendar view)
+       - Active danger zones count (KPI card)
+    3. INCIDENTS: Full report feed with filter, flag, export
+    4. ALERTS: Log of all alerts with delivery status
+    5. USERS: User management table (invite, role change, delete)
+    6. RESOURCES: Shelter/hospital database management
+    7. SETTINGS: Alert thresholds, zone configuration
+
+11.6 COMPONENT LIBRARY
+------------------------
+  Built with Tailwind CSS + shadcn/ui:
+    - RiskBadge: Colored pill showing SAFE/WARNING/DANGER
+    - ZoneCard: Summary card with score and trend arrow
+    - IncidentPin: Map marker with incident type icon
+    - AlertBanner: Top-of-screen dismissible alert bar
+    - StatCard: KPI card for dashboard
+    - ReportForm: Validated incident submission form
+    - ChatBubble: AI assistant message bubble
+
+
+================================================================================
+SECTION 12: DEPLOYMENT PLAN
+================================================================================
+
+12.1 INFRASTRUCTURE
+--------------------
+  COMPONENT          PLATFORM       TIER           COST
+  ─────────────────────────────────────────────────────
+  Frontend           Vercel         Hobby (free)   $0/mo
+  Backend API        Railway        Starter         $5/mo
+  Database           Supabase       Free tier       $0/mo
+  Automation         n8n            Cloud free      $0/mo
+  File Storage       Supabase       Free (1GB)      $0/mo
+  Alerts             Twilio         Sandbox (free)  $0/mo
+  Email              Gmail SMTP     Free            $0/mo
+  ─────────────────────────────────────────────────────
+  TOTAL MONTHLY COST                               ~$5/mo
+
+12.2 ENVIRONMENT CONFIGURATION
+--------------------------------
+  ENVIRONMENT VARIABLES (Backend — Railway):
+    SUPABASE_URL=https://[project].supabase.co
+    SUPABASE_SERVICE_KEY=[service_role_key]
+    NASA_FIRMS_API_KEY=[key]
+    OPENAQ_API_KEY=[key]
+    TWILIO_ACCOUNT_SID=[sid]
+    TWILIO_AUTH_TOKEN=[token]
+    TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+    SMTP_HOST=smtp.gmail.com
+    SMTP_PORT=587
+    SMTP_USER=[gmail]
+    SMTP_PASS=[app_password]
+    OPENAI_API_KEY=[key]
+    ALLOWED_ORIGINS=https://jhariashield.vercel.app
+
+  ENVIRONMENT VARIABLES (Frontend — Vercel):
+    NEXT_PUBLIC_SUPABASE_URL=[url]
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=[anon_key]
+    NEXT_PUBLIC_API_BASE_URL=https://api.jhariashield.railway.app/v1
+    NEXT_PUBLIC_MAP_TILE_URL=https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
+
+12.3 CI/CD PIPELINE
+--------------------
+  FRONTEND (Vercel + GitHub Actions):
+    - Push to main → Vercel auto-deploys
+    - Pull Request → Vercel Preview deployment
+    - GitHub Actions: ESLint + TypeScript check on PR
+
+  BACKEND (Railway + GitHub Actions):
+    - Push to main → Railway auto-deploys from GitHub
+    - GitHub Actions workflow:
+        1. Install dependencies: pip install -r requirements.txt
+        2. Run linter: ruff check .
+        3. Run tests: pytest tests/ --cov
+        4. If pass: Railway deployment triggered
+        5. Health check: GET /health must return 200
+
+  BRANCH STRATEGY:
+    main     → production
+    staging  → staging environment (Railway staging service)
+    feature/* → developer branches, PR to staging first
+
+12.4 HEALTH CHECKS & MONITORING
+---------------------------------
+  GET /health (Backend):
+  {
+    "status": "ok",
+    "database": "connected",
+    "scheduler": "running",
+    "last_data_fetch": "2025-06-15T09:15:00Z",
+    "version": "1.0.0"
+  }
+
+  UPTIME MONITORING:
+  - UptimeRobot (free): ping /health every 5 minutes
+  - Alert to admin email if downtime > 5 minutes
+
+12.5 SCALING CONSIDERATIONS
+-----------------------------
+  CURRENT CAPACITY (Free Tier):
+    - ~500 concurrent users
+    - ~10,000 API calls/day
+    - ~1GB storage
+
+  SCALE PATH (if needed):
+    - Supabase Pro ($25/mo): 8GB DB, 100GB storage
+    - Railway Pro ($20/mo): more RAM, dedicated resources
+    - Add Redis (Upstash free tier) for API response caching
+    - CDN for map tiles (Cloudflare free tier)
+    - Database connection pooling: PgBouncer (built into Supabase)
+
+
+================================================================================
+SECTION 13: TESTING STRATEGY
+================================================================================
+
+13.1 UNIT TESTING
+------------------
+  FRAMEWORK: pytest (backend), Jest + React Testing Library (frontend)
+
+  Backend test coverage targets:
+    risk_engine.py:      90%+ (core algorithm must be thoroughly tested)
+    trust_scorer.py:     85%+
+    data_fetcher.py:     70%+
+    alert_dispatcher.py: 80%+
+
+  Key test cases:
+    - Risk score calculation with known inputs
+    - Zone classification boundary conditions (39/40, 69/70)
+    - Trust score assignment per report type
+    - Conflict resolution scenarios (satellite vs reports)
+    - Alert deduplication logic
+
+  Example test:
+    def test_danger_classification():
+        score = compute_risk_score(
+            fire_data={"distance_km": 0.2, "frp": 80},
+            aqi=310,
+            reports_weighted=5.0,
+            weather={"wind_ms": 15, "humidity": 25}
+        )
+        assert score >= 70
+        assert classify_zone(score) == "DANGER"
+
+13.2 API TESTING
+-----------------
+  TOOL: pytest + httpx (async API testing)
+
+  Test categories:
+    - Happy path: valid inputs → expected responses
+    - Auth: unauthenticated → 401, wrong role → 403
+    - Validation: malformed inputs → 422 with clear errors
+    - Edge cases: empty zones, no satellite data, all sources offline
+
+  Postman collection also maintained for manual QA.
+
+13.3 FRONTEND TESTING
+-----------------------
+  - Component unit tests with Jest
+  - Map interaction tests with Playwright (E2E)
+  - PWA offline mode: throttle network, verify cached data displayed
+  - Accessibility: axe-core automated scan (WCAG 2.1 AA target)
+
+13.4 LOAD TESTING
+------------------
+  TOOL: Locust (Python)
+
+  Scenarios:
+    - 100 concurrent users viewing risk map: p95 < 500ms
+    - 50 concurrent report submissions: p95 < 1s
+    - Bulk alert dispatch (1000 recipients): all sent within 60s
+    - Risk recalculation cycle (47 zones): complete < 30s
+
+  locust -f locustfile.py --host=https://api.jhariashield.railway.app
+         -u 100 -r 10 --run-time 5m
+
+13.5 DATA QUALITY TESTING
+---------------------------
+  - Validate NASA FIRMS data parsing on known fire coordinates
+  - AQI API: compare values against manual station readings
+  - Zone polygon accuracy: visual QA on map
+  - Risk score sanity: manual review of 5 known-safe and 5 known-danger zones
+
+
+================================================================================
+SECTION 14: COMPETITIVE DIFFERENTIATORS
+================================================================================
+
+14.1 VS EXISTING TOOLS
+------------------------
+  TOOL             LIMITATION              JHARIASHIELD ADVANTAGE
+  ──────────────────────────────────────────────────────────────────────
+  NASA FIRMS        Raw satellite data,     Fuses with AQI + human reports,
+  (firms.nasa.gov)  no local alerts         auto-alerts, map with context
+
+  India AQI Apps    AQI only, no fire       Multi-hazard (fire, gas, ground),
+  (AQI India etc.)  integration             proactive evacuation guidance
+
+  NDMA Portal       Government-facing,      Citizen-first, mobile-optimized,
+                    no real-time alerts     WhatsApp alerts, offline PWA
+
+  Google Maps       No hazard data at all   Hazard overlay, zone risk scoring
+
+14.2 UNIQUE DIFFERENTIATORS
+-----------------------------
+  [1] TRIPLE FUSION ENGINE
+      No existing public tool combines satellite + AQI sensor + crowdsourced
+      reports with weighted AI scoring. This gives JhariaShield the most
+      comprehensive real-time situational awareness.
+
+  [2] OFFLINE-FIRST FOR MINING COMMUNITIES
+      Underground and semi-urban mining communities often have patchy 2G
+      coverage. No competitor addresses this with proper PWA + IndexedDB
+      offline queuing.
+
+  [3] WHATSAPP-NATIVE ALERTING
+      >90% of Jharia residents use WhatsApp. Direct WhatsApp alerts
+      outperform SMS or app push notifications for reach and open rates.
+
+  [4] TRUST-SCORED CROWDSOURCING
+      Prevents misinformation by weighting reports by user track record and
+      corroboration — a novel mechanism not seen in existing disaster platforms.
+
+  [5] LOW-LITERACY DESIGN
+      Icon-first, voice-friendly design with Hindi support makes the platform
+      accessible to the full demographic range of affected communities.
+
+  [6] ZERO-COST DEPLOYMENT
+      Entire stack runs on free tiers, making it sustainable for NGOs and
+      government agencies with minimal budget.
+
+
+================================================================================
+SECTION 15: FUTURE SCOPE
+================================================================================
+
+PHASE 2 (3–6 months post-launch):
+
+  [1] REAL IoT INTEGRATION
+      - Partner with CMPDI (Central Mine Planning & Design Institute)
+      - Deploy physical sensors: ground temperature, gas detectors (CO, CH4)
+      - MQTT ingestion pipeline to Supabase
+      - Sensor dashboard in admin panel
+
+  [2] MOBILE APP (REACT NATIVE)
+      - Native push notifications (higher reliability than web push)
+      - Background GPS tracking for volunteer coordination
+      - Offline map download (higher resolution than PWA)
+
+  [3] ADVANCED ML MODELS
+      - Replace linear regression forecast with LSTM time-series model
+      - Train on 5+ years of satellite and environmental data
+      - 24-hour risk forecast with confidence intervals
+
+  [4] SATELLITE IMAGE ANALYSIS
+      - Integrate Google Earth Engine API
+      - Computer vision for surface change detection (subsidence monitoring)
+      - Before/after image comparison in admin panel
+
+  [5] VOLUNTEER COORDINATION SYSTEM
+      - Task assignment algorithm (assign volunteers to nearest incidents)
+      - Real-time volunteer location tracking (opt-in)
+      - Inventory management for emergency supplies
+
+  [6] GOVERNMENT API INTEGRATION
+      - NDMA (National Disaster Management Authority) data feed
+      - IMD (India Meteorological Department) extreme weather alerts
+      - CPCB (Central Pollution Control Board) real-time AQI data
+
+  [7] SMS FALLBACK
+      - For users without WhatsApp: SMS via Textlocal / MSG91
+      - USSD-based risk check (*[code]*[zone]#) for feature phones
+
+  [8] REGIONAL EXPANSION
+      - Ranigunj coalfield (West Bengal)
+      - Singrauli coalfield (MP/UP)
+      - Template-based multi-region deployment (zone config per region)
+
+  [9] COMMUNITY RESILIENCE TOOLS
+      - Neighborhood preparedness score
+      - Household evacuation plan builder
+      - Community drill scheduler
+
+  [10] BLOCKCHAIN AUDIT TRAIL (optional)
+      - Immutable log of all alerts and reports for regulatory accountability
+      - Hyperledger Fabric or Polygon (low-cost)
+
+
+================================================================================
+SECTION 16: APPENDIX
+================================================================================
+
+A. GLOSSARY
+-----------
+  AQI        Air Quality Index (0–500 scale, India NAQI standard)
+  DANGER     Risk classification for zones with score 70–100
+  FRP        Fire Radiative Power (megawatts, from NASA FIRMS)
+  FIRMS      Fire Information for Resource Management System (NASA)
+  GeoJSON    Standard format for geographic feature geometry
+  JWT        JSON Web Token (authentication)
+  MQTT       Message Queuing Telemetry Transport (IoT protocol)
+  PWA        Progressive Web App (installable web application)
+  RLS        Row-Level Security (Supabase/PostgreSQL access control)
+  SAFE       Risk classification for zones with score 0–39
+  SSE        Server-Sent Events (streaming API responses)
+  WARNING    Risk classification for zones with score 40–69
+
+B. EXTERNAL API REFERENCES
+---------------------------
+  NASA FIRMS:      https://firms.nasa.gov/api/area/
+  OpenAQ:          https://api.openaq.org/v2/
+  WAQI:            https://aqicn.org/api/
+  Open-Meteo:      https://api.open-meteo.com/v1/forecast
+  Twilio:          https://api.twilio.com/2010-04-01/
+  Supabase:        https://supabase.com/docs
+
+C. RISK SCORING WORKED EXAMPLE
+--------------------------------
+  Scenario: Zone "Jharia Central" at 14:00 on a summer day
+
+  INPUTS:
+    Nearest fire hotspot: 0.8 km away, FRP = 45 MW
+    AQI reading: 185 (Unhealthy)
+    Active reports: 4 reports, avg trust_score = 0.9, severity = moderate
+    Weather: wind 12 m/s, humidity 28%
+    Previous 6h average score: 55 (rising from 40)
+
+  CALCULATION:
+    S_fire   = (1 - 0.8/5) × (45/100) × 100
+             = 0.84 × 0.45 × 100 = 37.8
+
+    S_aqi    = 70 (AQI 151–200 bracket)
+             + 0 (CO/SO2 not elevated)
+             = 70.0
+
+    S_reports = Σ trust_scores × severity_multiplier
+              = 4 × 0.9 × 1.5 = 5.4
+              S_reports = min(5.4 × 10, 100) = 54.0
+
+    S_weather = (min(12/10, 1.0) × 100 × 0.6) + (max(0, (50-28)/50) × 100 × 0.4)
+              = (100 × 0.6) + (44 × 0.4)
+              = 60.0 + 17.6 = 77.6
+
+    Base score (before trend):
+      = (0.40 × 37.8) + (0.25 × 70.0) + (0.20 × 54.0) + (0.10 × 77.6)
+      = 15.12 + 17.50 + 10.80 + 7.76
+      = 51.18
+
+    Trend modifier:
+      Previous avg = 55, current base = 51.18 → stable (within ±5)
+      S_trend = 0
+
+    FINAL RISK_SCORE = 51.18 + (0.05 × 0) = 51.18 → rounded to 51.2
+    CLASSIFICATION: WARNING (40–69) ⚠️
+
+D. MVP FEATURE PRIORITIZATION (for hackathon demo)
+----------------------------------------------------
+  MUST DEMO (P0):
+    ✓ Interactive risk map with color zones
+    ✓ Incident report submission
+    ✓ AI risk scoring (shown as live numbers)
+    ✓ Automated WhatsApp alert (demo trigger)
+
+  SHOULD DEMO (P1):
+    ✓ AI chat assistant ("Is my area safe?")
+    ✓ Admin dashboard with analytics charts
+    ✓ Multi-role login (citizen vs admin)
+
+  NICE TO DEMO (P2):
+    ✓ PWA offline mode (simulate with DevTools)
+    ✓ Daily summary email
+
+E. TEAM ROLES & RESPONSIBILITIES
+----------------------------------
+  ROLE              RESPONSIBILITIES
+  ────────────────────────────────────────────────────────
+  Frontend Dev      Next.js, Tailwind, Leaflet, PWA setup
+  Backend Dev       FastAPI, risk engine, data fetchers
+  Data/AI Engineer  Risk formula, scoring pipeline, chat AI
+  DevOps            Supabase setup, Railway/Vercel deploy, n8n
+  Designer/PM       UI/UX, documentation, demo preparation
+
+
+================================================================================
+                        END OF DOCUMENT
+================================================================================
+JhariaShield AI PRD v1.0 | Confidential | Development Use Only
+All weights, thresholds, and formulas subject to calibration during development.
+================================================================================
